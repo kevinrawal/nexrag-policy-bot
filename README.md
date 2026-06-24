@@ -140,3 +140,9 @@ docker/grafana/...     # auto-provisioned datasource + dashboard
 - **Judge cost:** `evaluations.sample_rate: 1.0` runs the judges on *every* query so
   you can see scores while testing. On CPU-only Ollama this adds latency — drop it to
   `0.2` in the YAML once you've seen it working.
+
+## Demo
+
+<img width="1559" height="1600" alt="image" src="https://github.com/user-attachments/assets/0d248244-6f14-4ba6-aee2-79936c93c7a5" />
+
+<img width="1280" height="769" alt="image" src="https://github.com/user-attachments/assets/7514d995-b4a5-4982-8f63-2834a4975d15" />
