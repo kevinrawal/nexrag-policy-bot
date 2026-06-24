@@ -1,0 +1,117 @@
+# nexrag.yaml — DEFAULT profile: fully local, no API keys.
+#   Embedder + LLM + judges  → Ollama   (free, local)
+#   Vector store             → ChromaDB (persistent)
+#
+# Swap files, not code:
+#   nexrag.gemini.yaml    → Gemini for LLM/embedder/judges (needs GEMINI_API_KEY)
+#   nexrag.pinecone.yaml  → same as this, but Pinecone instead of Chroma
+# Select at runtime with NEXRAG_CONFIG=nexrag.gemini.yaml (see ingest.py / app.py).
+
+# ── Ingestion pipeline ───────────────────────────────────────────────────────
+ingestion:
+  loader:
+    type: txt                       # policy docs are plain text / markdown strings
+  chunker:
+    strategy: recursive
+    chunk_size: 512
+    chunk_overlap: 64
+    min_chunk_size: 50
+  embedder:
+    provider: ollama
+    model: nomic-embed-text         # run: ollama pull nomic-embed-text  (768-dim)
+    base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+    batch_size: 16
+  vector_db:
+    provider: chroma
+    default_collection: company_policies
+    on_conflict: overwrite          # re-ingesting a doc replaces its old chunks
+    collections:
+      company_policies:
+        mode: persistent
+        path: ${CHROMA_PATH:-./.nexrag/chroma}
+
+# ── Query pipeline ───────────────────────────────────────────────────────────
+query:
+  embedder: inherit                 # MUST match the ingestion embedder
+  retriever:
+    provider: dense
+    top_k: 4
+    score_threshold: 0.0
+  llm:
+    provider: ollama
+    model: llama3.2                 # run: ollama pull llama3.2
+    base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+    temperature: 0.1
+    max_tokens: 1024
+    timeout: 120
+  prompt:
+    system: |
+      You are the company policy assistant. Answer the employee's question using
+      ONLY the policy excerpts provided in the context below. Be concise and cite
+      the relevant policy by name when possible. If the answer is not contained in
+      the context, reply exactly: "I don't know based on the current policy documents."
+    context_format: numbered
+
+# ── Observability ────────────────────────────────────────────────────────────
+# Prometheus pulls from :9464/metrics  → Grafana dashboard reads from Prometheus.
+observability:
+  enabled: true
+  service_name: nexrag-policy-bot
+  resource_attributes:
+    deployment.environment: test
+  signals:
+    metrics: true
+    traces: false                   # flip on + enable otlp below to ship traces
+    logs: false
+  exporters:
+    prometheus:
+      enabled: true
+      host: 0.0.0.0
+      port: 9464
+    otlp:
+      enabled: false
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4317}
+      protocol: grpc
+      insecure: true
+    console:
+      enabled: false
+  metrics:
+    retrieval: true
+    llm: true
+    cost: true
+    embedding: true
+    ingestion: true
+    pipeline: true
+    pricing:                        # local models are free; kept for cost-metric demo
+      llama3.2: { input: 0.0, output: 0.0 }
+
+  # ── LLM-as-judge (debugging answer quality) ──────────────────────────────
+  # Runs OFF the response path. sample_rate: 1.0 evaluates every query so you can
+  # see scores while testing — lower it (e.g. 0.2) once you trust the pipeline,
+  # since each judge is an extra local model call and slows things down on CPU.
+  evaluations:
+    enabled: true
+    sample_rate: 1.0
+    max_concurrency: 2
+    faithfulness:
+      enabled: true
+      llm:
+        provider: ollama
+        model: llama3.2
+        base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+    answer_relevance:
+      enabled: true
+      llm:
+        provider: ollama
+        model: llama3.2
+        base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+      embedder:
+        provider: ollama
+        model: nomic-embed-text
+        base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+    context_diversity:
+      enabled: true
+      embedder:
+        provider: ollama
+        model: nomic-embed-text
+        base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}

@@ -1,0 +1,53 @@
+# One command: `docker compose up --build`
+#   app        → Streamlit UI (:8501) + NexRAG Prometheus metrics (:9464)
+#   prometheus → scrapes app:9464 (:9090)
+#   grafana    → dashboard, auto-provisioned (:3000, admin/admin)
+#
+# Ollama is expected to run on the HOST (Mac/Win/Linux). Containers reach it via
+# host.docker.internal. Pull models first:  ollama pull llama3.2 && ollama pull nomic-embed-text
+
+services:
+  app:
+    build: .
+    ports:
+      - "8501:8501"   # Streamlit UI
+      - "9464:9464"   # NexRAG /metrics (also scraped internally by Prometheus)
+    environment:
+      NEXRAG_CONFIG: ${NEXRAG_CONFIG:-nexrag.yaml}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      CHROMA_PATH: /app/data/chroma
+      # Pass keys through for the gemini/pinecone profiles (ignored by the default profile).
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PINECONE_API_KEY: ${PINECONE_API_KEY:-}
+      PINECONE_INDEX: ${PINECONE_INDEX:-nexrag-policies}
+    volumes:
+      - chroma-data:/app/data/chroma
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets the container reach host Ollama on Linux
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  chroma-data:

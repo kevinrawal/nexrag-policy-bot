@@ -1,0 +1,104 @@
+# nexrag.gemini.yaml — Gemini for LLM + embedder + judges (free tier API key).
+#   export GEMINI_API_KEY=...   then:  NEXRAG_CONFIG=nexrag.gemini.yaml python ingest.py
+# Vector store stays ChromaDB. Embedder is Gemini here, so you MUST re-ingest
+# after switching from the Ollama profile (different embedding model = different vectors).
+
+ingestion:
+  loader:
+    type: txt
+  chunker:
+    strategy: recursive
+    chunk_size: 512
+    chunk_overlap: 64
+    min_chunk_size: 50
+  embedder:
+    provider: gemini
+    model: text-embedding-004
+    api_key: ${GEMINI_API_KEY}
+    batch_size: 16
+  vector_db:
+    provider: chroma
+    default_collection: company_policies_gemini   # separate collection: different embedder
+    on_conflict: overwrite
+    collections:
+      company_policies_gemini:
+        mode: persistent
+        path: ${CHROMA_PATH:-./.nexrag/chroma}
+
+query:
+  embedder: inherit
+  retriever:
+    provider: dense
+    top_k: 4
+    score_threshold: 0.0
+  llm:
+    provider: gemini
+    model: gemini-2.0-flash         # fast + free tier
+    api_key: ${GEMINI_API_KEY}
+    temperature: 0.1
+    max_tokens: 1024
+    timeout: 60
+  prompt:
+    system: |
+      You are the company policy assistant. Answer the employee's question using
+      ONLY the policy excerpts provided in the context below. Be concise and cite
+      the relevant policy by name when possible. If the answer is not contained in
+      the context, reply exactly: "I don't know based on the current policy documents."
+    context_format: numbered
+
+observability:
+  enabled: true
+  service_name: nexrag-policy-bot
+  resource_attributes:
+    deployment.environment: test
+  signals:
+    metrics: true
+    traces: false
+    logs: false
+  exporters:
+    prometheus:
+      enabled: true
+      host: 0.0.0.0
+      port: 9464
+    otlp:
+      enabled: false
+      endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4317}
+      protocol: grpc
+      insecure: true
+    console:
+      enabled: false
+  metrics:
+    retrieval: true
+    llm: true
+    cost: true
+    embedding: true
+    ingestion: true
+    pipeline: true
+    pricing:
+      gemini-2.0-flash: { input: 0.0, output: 0.0 }   # free tier
+  evaluations:
+    enabled: true
+    sample_rate: 1.0
+    max_concurrency: 4
+    faithfulness:
+      enabled: true
+      llm:
+        provider: gemini
+        model: gemini-2.0-flash
+        api_key: ${GEMINI_API_KEY}
+    answer_relevance:
+      enabled: true
+      llm:
+        provider: gemini
+        model: gemini-2.0-flash
+        api_key: ${GEMINI_API_KEY}
+      embedder:
+        provider: gemini
+        model: text-embedding-004
+        api_key: ${GEMINI_API_KEY}
+    context_diversity:
+      enabled: true
+      embedder:
+        provider: gemini
+        model: text-embedding-004
+        api_key: ${GEMINI_API_KEY}

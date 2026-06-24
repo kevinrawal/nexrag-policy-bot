@@ -1,0 +1,169 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "title": "NexRAG — Policy Bot",
+  "uid": "nexrag-policy-bot",
+  "tags": ["nexrag", "rag"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": { "from": "now-30m", "to": "now" },
+  "templating": { "list": [] },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Queries processed",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum({__name__=~\"nexrag_stage_invocations.*\", stage=\"pipeline\"})"
+        }
+      ],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" } } }
+    },
+    {
+      "type": "stat",
+      "title": "Empty-result queries",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum({__name__=~\"nexrag_retrieval_empty_results.*\"})"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Avg est. cost / query (USD)",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum(rate({__name__=~\"nexrag_llm_cost_per_query_usd.*_sum\"}[$__rate_interval])) / clamp_min(sum(rate({__name__=~\"nexrag_llm_cost_per_query_usd.*_count\"}[$__rate_interval])), 1)"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyUSD", "decimals": 5 } }
+    },
+    {
+      "type": "stat",
+      "title": "Errors (all stages)",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "expr": "sum({__name__=~\"nexrag_stage_errors.*\"})"
+        }
+      ],
+      "fieldConfig": { "defaults": { "thresholds": { "steps": [ { "color": "green", "value": null }, { "color": "red", "value": 1 } ] } } }
+    },
+    {
+      "type": "timeseries",
+      "title": "Latency p95 (ms) — pipeline vs LLM",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "ms" } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "legendFormat": "end-to-end p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"nexrag_stage_duration.*_bucket\", stage=\"pipeline\"}[$__rate_interval])))"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "legendFormat": "llm p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"nexrag_stage_duration.*_bucket\", stage=\"llm\"}[$__rate_interval])))"
+        },
+        {
+          "refId": "C",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "legendFormat": "retriever p95",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate({__name__=~\"nexrag_stage_duration.*_bucket\", stage=\"retriever\"}[$__rate_interval])))"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "LLM-as-judge scores (avg by metric)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 1 } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "legendFormat": "{{metric_name}}",
+          "expr": "sum by (metric_name) (rate({__name__=~\"nexrag_eval_metric_value.*_sum\"}[$__rate_interval])) / clamp_min(sum by (metric_name) (rate({__name__=~\"nexrag_eval_metric_value.*_count\"}[$__rate_interval])), 1)"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Avg tokens per query",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short" } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "legendFormat": "input tokens",
+          "expr": "sum(rate({__name__=~\"nexrag_llm_tokens_input.*_sum\"}[$__rate_interval])) / clamp_min(sum(rate({__name__=~\"nexrag_llm_tokens_input.*_count\"}[$__rate_interval])), 1)"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "legendFormat": "output tokens",
+          "expr": "sum(rate({__name__=~\"nexrag_llm_tokens_output.*_sum\"}[$__rate_interval])) / clamp_min(sum(rate({__name__=~\"nexrag_llm_tokens_output.*_count\"}[$__rate_interval])), 1)"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Retrieval similarity (avg)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "fieldConfig": { "defaults": { "unit": "short", "min": 0, "max": 1 } },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "legendFormat": "top score",
+          "expr": "sum(rate({__name__=~\"nexrag_retrieval_top_score.*_sum\"}[$__rate_interval])) / clamp_min(sum(rate({__name__=~\"nexrag_retrieval_top_score.*_count\"}[$__rate_interval])), 1)"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "legendFormat": "avg score",
+          "expr": "sum(rate({__name__=~\"nexrag_retrieval_avg_score.*_sum\"}[$__rate_interval])) / clamp_min(sum(rate({__name__=~\"nexrag_retrieval_avg_score.*_count\"}[$__rate_interval])), 1)"
+        }
+      ]
+    },
+    {
+      "type": "table",
+      "title": "All NexRAG metrics (verify exact names here)",
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 21 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "format": "table",
+          "instant": true,
+          "expr": "{__name__=~\"nexrag_.*\"}"
+        }
+      ]
+    }
+  ]
+}

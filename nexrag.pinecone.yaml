@@ -1,0 +1,83 @@
+# nexrag.pinecone.yaml — PHASE 2: same local Ollama models, Pinecone vector store.
+#   export PINECONE_API_KEY=...   then:  NEXRAG_CONFIG=nexrag.pinecone.yaml python ingest.py
+#
+# Create the index FIRST (or let the adapter create it) with the embedder's
+# dimension: nomic-embed-text = 768, metric = cosine.
+# This is the only file that differs from nexrag.yaml — code is unchanged.
+
+ingestion:
+  loader:
+    type: txt
+  chunker:
+    strategy: recursive
+    chunk_size: 512
+    chunk_overlap: 64
+    min_chunk_size: 50
+  embedder:
+    provider: ollama
+    model: nomic-embed-text
+    base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+    batch_size: 16
+  vector_db:
+    provider: pinecone
+    default_collection: company_policies
+    on_conflict: overwrite
+    collections:
+      company_policies: {}          # collection name maps to a Pinecone namespace
+    params:
+      index_name: ${PINECONE_INDEX:-nexrag-policies}
+      api_key: ${PINECONE_API_KEY}
+      cloud: aws
+      region: us-east-1
+      metric: cosine
+
+query:
+  embedder: inherit
+  retriever:
+    provider: dense
+    top_k: 4
+    score_threshold: 0.0
+  llm:
+    provider: ollama
+    model: llama3.2
+    base_url: ${OLLAMA_BASE_URL:-http://localhost:11434}
+    temperature: 0.1
+    max_tokens: 1024
+    timeout: 120
+  prompt:
+    system: |
+      You are the company policy assistant. Answer the employee's question using
+      ONLY the policy excerpts provided in the context below. Be concise and cite
+      the relevant policy by name when possible. If the answer is not contained in
+      the context, reply exactly: "I don't know based on the current policy documents."
+    context_format: numbered
+
+observability:
+  enabled: true
+  service_name: nexrag-policy-bot
+  signals: { metrics: true, traces: false, logs: false }
+  exporters:
+    prometheus: { enabled: true, host: 0.0.0.0, port: 9464 }
+    otlp: { enabled: false }
+    console: { enabled: false }
+  metrics:
+    retrieval: true
+    llm: true
+    cost: true
+    embedding: true
+    ingestion: true
+    pipeline: true
+  evaluations:
+    enabled: true
+    sample_rate: 1.0
+    max_concurrency: 2
+    faithfulness:
+      enabled: true
+      llm: { provider: ollama, model: llama3.2, base_url: "${OLLAMA_BASE_URL:-http://localhost:11434}" }
+    answer_relevance:
+      enabled: true
+      llm: { provider: ollama, model: llama3.2, base_url: "${OLLAMA_BASE_URL:-http://localhost:11434}" }
+      embedder: { provider: ollama, model: nomic-embed-text, base_url: "${OLLAMA_BASE_URL:-http://localhost:11434}" }
+    context_diversity:
+      enabled: true
+      embedder: { provider: ollama, model: nomic-embed-text, base_url: "${OLLAMA_BASE_URL:-http://localhost:11434}" }

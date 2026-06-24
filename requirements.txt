@@ -1,0 +1,7 @@
+# NexRAG installed from source (no PyPI release yet) with the extras this demo uses.
+# To test YOUR local checkout instead, comment this out and `pip install -e /path/to/nexrag[...]`.
+nexrag[chromadb,ollama,gemini,pinecone,observability,pdf] @ git+https://github.com/kevinrawal/nexrag@main
+
+# UI + config
+streamlit>=1.40
+python-dotenv>=1.0
