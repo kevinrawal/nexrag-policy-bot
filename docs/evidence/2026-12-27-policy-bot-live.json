@@ -1,0 +1,44 @@
+{
+  "question": "How many paid leave days do I get?",
+  "wall_time_seconds": 38.63,
+  "versions": {
+    "nexrag": "1.0.0",
+    "chromadb": "1.5.9",
+    "ollama": "0.6.5",
+    "streamlit": "1.69.0"
+  },
+  "markdown": [
+    "How many paid leave days do I get?",
+    "According to the Leave & Time-Off Policy, full-time employees accrue 20 days of paid annual leave per calendar year, with up to 5 unused days that may be carried over into the next year.",
+    "**[1] leave_policy.md** \u2014 score `0.762`",
+    "**[2] leave_policy.md** \u2014 score `0.671`",
+    "**[3] leave_policy.md** \u2014 score `0.648`",
+    "**[4] code_of_conduct.md** \u2014 score `0.476`",
+    "- How many paid leave days do I get?\n- What's the remote-work policy?\n- Can I accept a gift from a vendor?\n- How do I report a security incident?\n- What is the password policy?"
+  ],
+  "captions": [
+    "NexRAG \u00b7 config `nexrag.yaml` \u00b7 metrics on :9464 \u2192 Prometheus \u2192 Grafana",
+    "# Leave & Time-Off Policy\n\n## Annual Paid Leave\nFull-time employees accrue **20 days of paid annual leave** per calendar year,\naccrued monthly at 1.67 days per month. Up to **5 unused days** may be carried\nover into the next year; any balance beyond 5 days is forfeited on 31 December.\n\n## Sick Leave\nEmployees are entitled to **10 days of paid sick leave** per year. A medical\ncertificate is require\u2026",
+    "## Public Holidays\nEmployees receive all 11 national public holidays as paid days off. Holidays that\nfall on a weekend are observed on the following Monday.",
+    "## Parental Leave\n- Primary caregivers: **16 weeks** of paid parental leave.\n- Secondary caregivers: **4 weeks** of paid parental leave.\nParental leave must be taken within 12 months of the birth or adoption.\n\n## Requesting Leave\nSubmit leave requests through the HR portal at least **2 weeks in advance** for\nplanned leave. Manager approval is required. Sick leave should be reported to your\nmanager\u2026",
+    "## Conflicts of Interest\nYou must disclose any personal, financial, or family relationship that could\ninfluence your business decisions. Disclosures go to the Ethics Office within\n30 days of becoming aware of the conflict.\n\n## Anti-Harassment\nHarassment of any kind will not be tolerated. Reports can be made to HR, your\nmanager, or anonymously through the Ethics Hotline. The company prohibits\nretal\u2026",
+    "LLM-as-judge scores (faithfulness / relevance / context diversity) are computed off-path and appear in Grafana under `eval.metric_value`.",
+    "Grafana \u2192 http://localhost:3000 (admin / admin)",
+    "Raw metrics \u2192 http://localhost:9464/metrics"
+  ],
+  "metrics": [
+    {
+      "label": "Latency",
+      "value": "34786 ms"
+    },
+    {
+      "label": "Chunks",
+      "value": "4"
+    },
+    {
+      "label": "Tokens",
+      "value": "\u2014"
+    }
+  ],
+  "exceptions": []
+}
