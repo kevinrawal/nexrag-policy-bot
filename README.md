@@ -92,6 +92,50 @@ Gemini, or the Grafana dashboard.
 
 ---
 
+## Live acceptance result (2026-12-27)
+
+Verified the **published NexRAG 1.0.0 wheel** with this repo at commit
+[`6aa4aaa`](https://github.com/kevinrawal/nexrag-policy-bot/commit/6aa4aaac29a582dc45929b90efc896365144c002),
+using the default `nexrag.yaml` profile. No mocked embeddings or model
+responses: Ollama 0.40.26 ran locally on a Linux x86-64, CPU-only machine
+(9 logical CPUs, 9.7 GiB RAM, Python 3.12, ChromaDB 1.5.9, Streamlit 1.69.0).
+Models: `nomic-embed-text:latest` (`0a109f422b47`) and
+`llama3.2:latest` (`a80c4f17acd5`). Generation context was limited to
+4,096 tokens and one parallel request on this host.
+
+| Check | Observed result |
+| --- | --- |
+| Fresh persistent Chroma ingestion | 3 policy files, 9 chunks |
+| Real Streamlit server | Started; health endpoint responded |
+| Live chat via Streamlit AppTest | Correct answer; no exceptions |
+| Retrieved evidence | 4 chunks; top source `leave_policy.md`, score 0.762 |
+| Streamed run latency shown in UI | 34,786 ms |
+| Full chat interaction via AppTest | 38.63 s |
+| Prometheus exporter (`:9464/metrics`) | 277 `nexrag_*` samples, including 768 embedding dimensions and evaluation context-diversity metrics |
+| Token metric | Not reported by the Ollama adapter (displayed as —) |
+| Evaluation | One context-diversity sample (0.343); exporter also recorded two evaluation-stage errors |
+
+**Prompt:** How many paid leave days do I get?
+
+**Actual generated answer:**
+
+> According to the Leave & Time-Off Policy, full-time employees accrue 20 days of paid annual leave per calendar year, with up to 5 unused days that may be carried over into the next year.
+
+**Run evidence:** [captured Streamlit result (JSON)](docs/evidence/2026-12-27-policy-bot-live.json) ·
+[actual NexRAG Prometheus samples](docs/evidence/2026-12-27-nexrag-metrics.prom).
+
+The chat was exercised through Streamlit's AppTest runner against real local
+models. A graphical screenshot could not be captured because the cloud browser
+could not reach the local service and the headless-browser download was blocked;
+the JSON records the actual answer, source rows and UI metrics instead.
+Docker Compose/Grafana rendering, remote Gemini/Pinecone profiles, and a complete
+set of judge scores were not qualified. The evaluation errors mean this run
+does not establish that LLM-as-judge scoring works with the chosen Ollama model. These measurements cover a single
+CPU-only request (the UI also issues a second query to render sources); they are
+not a throughput or p95 latency benchmark.
+
+---
+
 ## 5. Switching profiles (no code changes)
 
 ### Gemini (free-tier API key)
