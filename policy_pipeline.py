@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 
-from nexrag import NexRAG
+from nexrag.legacy import NexRAG
 
 _pipeline: NexRAG | None = None
 
