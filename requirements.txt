@@ -1,6 +1,9 @@
-# NexRAG installed from source (no PyPI release yet) with the extras this demo uses.
-# To test YOUR local checkout instead, comment this out and `pip install -e /path/to/nexrag[...]`.
-nexrag[chromadb,ollama,gemini,pinecone,observability,pdf] @ git+https://github.com/kevinrawal/nexrag@main
+# Pin the published NexRAG release; this demo uses the legacy YAML API.
+# To test a local checkout, see README section 6.
+nexrag[ollama,gemini,observability,pdf]==1.0.0
+# v1 legacy vector-store adapters require host-managed clients.
+chromadb==1.5.9
+pinecone>=5.0
 
 # UI + config
 streamlit>=1.40

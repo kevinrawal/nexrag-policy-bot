@@ -17,7 +17,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from nexrag import NexRAG
+from nexrag.legacy import NexRAG
 
 load_dotenv()
 

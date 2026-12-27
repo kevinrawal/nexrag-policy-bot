@@ -18,7 +18,7 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
-from nexrag import RunMetrics
+from nexrag.legacy import RunMetrics
 
 from policy_pipeline import get_pipeline
 

@@ -3,6 +3,8 @@
 A minimal, end-to-end harness to **test [NexRAG](https://github.com/kevinrawal/nexrag)**:
 a company-policy Q&A chatbot built with *only native NexRAG components* — every
 pipeline decision lives in YAML, there is no custom RAG code.
+This demo pins NexRAG 1.0.0 and uses its explicit `nexrag.legacy` migration
+facade; it demonstrates the legacy YAML pipeline, not the new v1 SDK.
 
 What it exercises:
 
@@ -72,10 +74,21 @@ streamlit run app.py    # UI on :8501, metrics on :9464
 ## 4. Acceptance test
 
 1. `docker compose up --build`
-2. Ask: *"How many paid leave days do I get?"* → streamed answer cites the leave policy.
+2. Ask: *"How many paid leave days do I get?"* → 20 days of paid annual leave for full-time employees, with the leave policy cited.
 3. Expand **Sources** → see ranked chunks + similarity scores.
 4. Grafana → panels for latency, tokens, retrieval scores, and **LLM-as-judge scores** populate.
 5. `make metrics` (or open `:9464/metrics`) → confirm `nexrag_*` series exist.
+
+For a quick, offline regression check after installing the requirements:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The smoke test uses the published wheel, real ChromaDB, the bundled policies and
+Streamlit's test runner. It substitutes deterministic Ollama responses and
+disables telemetry for isolation; it does not qualify live models, Pinecone,
+Gemini, or the Grafana dashboard.
 
 ---
 
@@ -104,10 +117,11 @@ NEXRAG_CONFIG=nexrag.pinecone.yaml docker compose up --build
 
 ## 6. Testing against your own NexRAG checkout
 
-`requirements.txt` installs NexRAG from GitHub `main`. To test local changes,
-replace that line with an editable install of your clone:
+`requirements.txt` pins the published NexRAG 1.0.0 release. To test local changes,
+install the other requirements and then explicitly install your checkout:
 ```bash
-pip install -e /path/to/your/nexrag[chromadb,ollama,gemini,pinecone,observability,pdf]
+pip install -r requirements.txt
+pip install -e "/path/to/your/nexrag[ollama,gemini,observability,pdf]"
 ```
 
 ---
